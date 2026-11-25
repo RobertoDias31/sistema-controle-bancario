@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Banco Horizonte | Sistema de Controle Bancário OO</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">BH</div>
+        <div>
+          <h1 id="banco-nome">Banco Horizonte S.A.</h1>
+          <p class="subtitle">Sistema de Controle Bancário · Python OO + SQLite + CSV</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a href="/api/contas.csv" class="btn btn-outline">Exportar Contas (CSV)</a>
+        <button id="btn-fechamento" class="btn btn-accent" type="button">
+          Executar Fechamento Mensal
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast-area" class="toast-area" aria-live="polite"></div>
+
+    <section class="kpi-grid" aria-label="Indicadores do banco">
+      <article class="kpi-card">
+        <span class="kpi-label">Clientes Cadastrados</span>
+        <strong class="kpi-value" id="kpi-clientes">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Contas (Ativas / Total)</span>
+        <strong class="kpi-value" id="kpi-contas">0 / 0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Patrimônio sob Custódia</span>
+        <strong class="kpi-value" id="kpi-saldo">R$ 0,00</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Transações Registradas</span>
+        <strong class="kpi-value" id="kpi-transacoes">0</strong>
+      </article>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="operacoes" type="button">Operações &amp; Extrato</button>
+      <button class="tab-btn" data-tab="cadastros" type="button">Clientes &amp; Abertura de Contas</button>
+    </nav>
+
+    <section id="tab-operacoes" class="tab-panel active">
+      <div class="grid-two">
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <h2>Movimentação Financeira</h2>
+              <span class="pill">Polimorfismo &amp; Validação</span>
+            </div>
+
+            <div class="op-switcher">
+              <button class="op-tab active" data-op="deposito" type="button">Depósito</button>
+              <button class="op-tab" data-op="saque" type="button">Saque</button>
+              <button class="op-tab" data-op="transferencia" type="button">Transferência</button>
+            </div>
+
+            <form id="form-deposito" class="op-form active">
+              <div class="field">
+                <label for="dep-conta">Conta</label>
+                <select id="dep-conta" required></select>
+              </div>
+              <div class="field">
+                <label for="dep-valor">Valor (R$)</label>
+                <input id="dep-valor" type="number" step="0.01" min="0.01" placeholder="100.00" required>
+              </div>
+              <div class="field">
+                <label for="dep-desc">Descrição</label>
+                <input id="dep-desc" type="text" placeholder="Ex.: Depósito em dinheiro">
+              </div>
+              <button class="btn btn-primary full" type="submit">Confirmar Depósito</button>
+            </form>
+
+            <form id="form-saque" class="op-form">
+              <div class="field">
+                <label for="saq-conta">Conta</label>
+                <select id="saq-conta" required></select>
+              </div>
+              <div id="saq-regra-hint" class="info-box"></div>
+              <div class="field">
+                <label for="saq-valor">Valor (R$)</label>
+                <input id="saq-valor" type="number" step="0.01" min="0.01" placeholder="150.00" required>
+              </div>
+              <div class="field">
+                <label for="saq-desc">Descrição</label>
+                <input id="saq-desc" type="text" placeholder="Ex.: Saque no caixa eletrônico">
+              </div>
+              <button class="btn btn-primary full" type="submit">Confirmar Saque</button>
+            </form>
+
+            <form id="form-transferencia" class="op-form">
+              <div class="field">
+                <label for="trf-origem">Conta de Origem</label>
+                <select id="trf-origem" required></select>
+              </div>
+              <div class="field">
+                <label for="trf-destino">Conta de Destino</label>
+                <select id="trf-destino" required></select>
+              </div>
+              <div class="field">
+                <label for="trf-valor">Valor (R$)</label>
+                <input id="trf-valor" type="number" step="0.01" min="0.01" placeholder="250.00" required>
+              </div>
+              <div class="field">
+                <label for="trf-desc">Descrição</label>
+                <input id="trf-desc" type="text" placeholder="Ex.: Pagamento de serviço">
+              </div>
+              <button class="btn btn-primary full" type="submit">Executar Transferência</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Contas Bancárias</h2>
+              <span class="muted" id="total-contas-label">0 contas</span>
+            </div>
+            <div id="lista-contas" class="account-list"></div>
+          </div>
+        </div>
+
+        <div class="card extrato-card">
+          <div class="card-header">
+            <div>
+              <h2>Extrato da Conta <span id="extrato-numero">-</span></h2>
+              <p class="muted" id="extrato-titular">Selecione uma conta para visualizar o extrato.</p>
+            </div>
+            <div class="extrato-actions" id="extrato-actions" style="display:none;">
+              <a id="btn-exportar-extrato" class="btn btn-outline btn-sm" href="#">CSV</a>
+              <button id="btn-toggle-status" class="btn btn-danger btn-sm" type="button">Encerrar</button>
+            </div>
+          </div>
+
+          <div id="extrato-resumo" class="extrato-summary" style="display:none;">
+            <div>
+              <span class="kpi-label">Saldo Contábil</span>
+              <strong id="extrato-saldo">R$ 0,00</strong>
+            </div>
+            <div>
+              <span class="kpi-label">Saldo Disponível</span>
+              <strong id="extrato-disponivel">R$ 0,00</strong>
+            </div>
+            <div>
+              <span class="kpi-label">Modalidade / Regra</span>
+              <strong id="extrato-regra">-</strong>
+            </div>
+          </div>
+
+          <div class="extrato-filter" id="extrato-filter-wrap" style="display:none;">
+            <label for="filtro-tipo">Filtrar por tipo:</label>
+            <select id="filtro-tipo">
+              <option value="">Todas as movimentações</option>
+              <option value="DEPOSITO">Depósitos</option>
+              <option value="SAQUE">Saques</option>
+              <option value="TRANSFERENCIA_ENVIADA">Transferências Enviadas</option>
+              <option value="TRANSFERENCIA_RECEBIDA">Transferências Recebidas</option>
+              <option value="TARIFA">Tarifas / Juros</option>
+              <option value="RENDIMENTO">Rendimentos</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th>Data/Hora</th>
+                  <th>Tipo</th>
+                  <th>Descrição</th>
+                  <th class="num">Valor</th>
+                  <th class="num">Saldo Após</th>
+                </tr>
+              </thead>
+              <tbody id="extrato-tbody">
+                <tr><td colspan="5" class="empty">Nenhuma conta selecionada.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-cadastros" class="tab-panel">
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-header">
+            <h2>Cadastrar Novo Cliente</h2>
+            <button id="btn-gerar-cpf" class="btn btn-outline btn-sm" type="button">
+              Gerar CPF válido
+            </button>
+          </div>
+          <form id="form-cliente" class="stack-sm">
+            <div class="field">
+              <label for="cli-nome">Nome completo</label>
+              <input id="cli-nome" type="text" placeholder="Ex.: Mariana Silva Souza" required>
+            </div>
+            <div class="field">
+              <label for="cli-cpf">CPF (validado módulo 11)</label>
+              <input id="cli-cpf" type="text" placeholder="000.000.000-00" required>
+            </div>
+            <div class="field">
+              <label for="cli-email">E-mail</label>
+              <input id="cli-email" type="email" placeholder="mariana@email.com" required>
+            </div>
+            <div class="field">
+              <label for="cli-telefone">Telefone (opcional)</label>
+              <input id="cli-telefone" type="text" placeholder="(11) 99999-9999">
+            </div>
+            <button class="btn btn-primary full" type="submit">Cadastrar Cliente</button>
+          </form>
+
+          <hr class="divider">
+          <h3>Clientes Registrados</h3>
+          <div id="lista-clientes" class="client-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Abertura de Nova Conta</h2>
+            <span class="pill">Herança: ContaCorrente / ContaPoupanca</span>
+          </div>
+          <form id="form-conta" class="stack-sm">
+            <div class="field">
+              <label for="cnt-cliente">Titular (Cliente)</label>
+              <select id="cnt-cliente" required></select>
+            </div>
+            <div class="field">
+              <label for="cnt-tipo">Modalidade da Conta</label>
+              <select id="cnt-tipo" required>
+                <option value="CORRENTE">Conta Corrente (Cheque Especial + Tarifa Mensal)</option>
+                <option value="POUPANCA">Conta Poupança (Rendimento + Limite de Saques)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cnt-saldo">Depósito Inicial (R$)</label>
+              <input id="cnt-saldo" type="number" step="0.01" min="0" value="0.00" required>
+            </div>
+
+            <div id="campos-corrente" class="stack-sm">
+              <div class="field">
+                <label for="cnt-limite">Limite Cheque Especial (R$)</label>
+                <input id="cnt-limite" type="number" step="0.01" min="0" value="500.00" required>
+              </div>
+              <div class="field">
+                <label for="cnt-tarifa">Tarifa Mensal (R$)</label>
+                <input id="cnt-tarifa" type="number" step="0.01" min="0" value="19.90" required>
+              </div>
+            </div>
+
+            <div id="campos-poupanca" class="stack-sm" style="display:none;">
+              <div class="field">
+                <label for="cnt-rendimento">Taxa de Rendimento Mensal (ex.: 0.006 = 0,6%)</label>
+                <input id="cnt-rendimento" type="number" step="0.001" min="0" max="0.5" value="0.006" required>
+              </div>
+              <div class="field">
+                <label for="cnt-saques">Limite de Saques Mensais</label>
+                <input id="cnt-saques" type="number" step="1" min="1" value="5" required>
+              </div>
+            </div>
+
+            <button class="btn btn-primary full" type="submit">Abrir Conta</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
