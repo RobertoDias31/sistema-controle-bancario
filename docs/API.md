@@ -32,15 +32,13 @@ Na abertura de conta, `saldo_inicial` é opcional e começa em zero. Para `CORRE
 
 ## Exemplo de uso
 
-Cadastre um cliente:
+Consulte os clientes cadastrados:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/clientes \
-  -H "Content-Type: application/json" \
-  -d '{"nome":"Cliente Exemplo","cpf":"52998224725","email":"cliente@exemplo.com"}'
+curl http://127.0.0.1:8000/api/clientes
 ```
 
-Use um CPF válido que ainda não esteja cadastrado. **No banco padrão de demonstração, o CPF do exemplo já está em uso**, então essa chamada retornará erro de duplicidade. Você pode consultar `GET /api/clientes` e aproveitar o `id` de um cliente existente para abrir uma conta:
+Escolha um `id` retornado na lista para abrir uma conta:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/contas \
