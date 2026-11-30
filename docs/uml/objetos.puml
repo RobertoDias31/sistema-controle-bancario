@@ -1,0 +1,45 @@
+@startuml
+title Objetos após uma transferência de R$ 150,00
+' Valores ilustrativos obtidos pelo fluxo de teste de transferência.
+object "banco:Banco" as banco {
+  nome = "Banco Horizonte S.A."
+}
+object "ana:Cliente" as ana {
+  nome = "Ana Clara"
+  cpf = "52998224725"
+}
+object "bruno:Cliente" as bruno {
+  nome = "Bruno Costa"
+  cpf = "11144477735"
+}
+object "origem:ContaCorrente" as origem {
+  numero = "001001"
+  saldo = "350.00"
+  ativa = true
+}
+object "destino:ContaPoupanca" as destino {
+  numero = "001002"
+  saldo = "350.00"
+  ativa = true
+}
+object "saida:Transacao" as saida {
+  tipo = "TRANSFERENCIA_ENVIADA"
+  valor = "150.00"
+  saldo_apos = "350.00"
+}
+object "entrada:Transacao" as entrada {
+  tipo = "TRANSFERENCIA_RECEBIDA"
+  valor = "150.00"
+  saldo_apos = "350.00"
+}
+banco -- ana : cadastra
+banco -- bruno : cadastra
+banco -- origem : mantém
+banco -- destino : mantém
+origem --> ana : titular
+destino --> bruno : titular
+origem *-- saida : histórico
+destino *-- entrada : histórico
+saida ..> destino : conta_relacionada = "001002"
+entrada ..> origem : conta_relacionada = "001001"
+@enduml
