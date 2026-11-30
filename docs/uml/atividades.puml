@@ -1,0 +1,29 @@
+@startuml
+title Atividades — transferência de valores
+start
+:Receber POST /api/operacoes/transferencia;
+:Interpretar corpo JSON;
+:Localizar conta de origem e destino;
+if (Ambas existem?) then (sim)
+  if (São contas diferentes?) then (sim)
+    if (Ambas estão ativas?) then (sim)
+      :Validar valor positivo;
+      if (Saldo disponível na origem é suficiente?) then (sim)
+        :Debitar origem e registrar transação de saída;
+        :Creditar destino e registrar transação de entrada;
+        :Salvar estado no SQLite;
+        :Responder 200 com duas transações;
+      else (não)
+        :Responder 422 (saldo insuficiente);
+      endif
+    else (não)
+      :Responder 422 (conta inativa);
+    endif
+  else (não)
+    :Responder 422 (mesma conta);
+  endif
+else (não)
+  :Responder 404 (conta não encontrada);
+endif
+stop
+@enduml
