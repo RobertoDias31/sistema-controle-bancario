@@ -1,0 +1,38 @@
+@startuml
+title Pacotes e dependências do projeto
+package "banco_app.domain" as domain {
+  class Banco
+  class Cliente
+  abstract class Conta
+  class ContaCorrente
+  class ContaPoupanca
+  class Transacao
+}
+package "banco_app.infrastructure" as infra {
+  class RepositorioSQLite
+  class csv_io
+}
+package "banco_app.web" as web {
+  class BancoHTTPServer
+  class BancoRequestHandler
+  class EstadoAplicacao
+}
+package "banco_app.web.static" as static {
+  class "index.html" as html
+  class "app.js" as js
+  class "styles.css" as css
+}
+package "tests" as tests {
+  class test_dominio
+  class test_infra_e_web
+}
+class "main.py" as main
+infra ..> domain : importa entidades e regras
+web ..> domain : executa operações
+web ..> infra : carrega e salva
+web ..> static : entrega arquivos
+main ..> web : inicia servidor
+tests ..> domain
+tests ..> infra
+tests ..> web
+@enduml
