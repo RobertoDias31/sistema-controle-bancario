@@ -1,0 +1,24 @@
+@startuml
+title Comunicação — transferência entre contas
+left to right direction
+object "operador:HTTP" as operador
+object "handler:BancoRequestHandler" as handler
+object "banco:Banco" as banco
+object "origem:ContaCorrente" as origem
+object "destino:ContaPoupanca" as destino
+object "repositorio:RepositorioSQLite" as repo
+operador --> handler : 1: POST /api/operacoes/transferencia
+handler --> banco : 1.1: transferir(origem, destino, valor)
+banco --> origem : 1.1.1: buscar_conta(origem)
+banco --> destino : 1.1.2: buscar_conta(destino)
+banco --> origem : 1.1.3: _validar_conta_ativa()
+banco --> destino : 1.1.4: _validar_conta_ativa()
+banco --> origem : 1.1.5: debitar_transferencia(valor, destino)
+banco --> destino : 1.1.6: creditar_transferencia(valor, origem)
+handler --> repo : 1.2: salvar_banco(banco)
+handler --> operador : 1.3: JSON com ambas transações
+note bottom of banco
+Valida contas distintas antes das chamadas de débito e crédito.
+O servidor salva o estado após o retorno de transferir().
+end note
+@enduml
